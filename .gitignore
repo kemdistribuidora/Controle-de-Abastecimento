@@ -1,0 +1,15 @@
+# Backend do Apps Script — NÃO publicar no GitHub Pages.
+# Roda nos servidores do Google (script.google.com), não no site.
+codigo.gs
+appsscript.json
+.clasp.json
+
+# Temporários
+*.log
+.DS_Store
+
+# Testes
+node_modules/
+
+# Configurações locais
+.claude/settings.local.json

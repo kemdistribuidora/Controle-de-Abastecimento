@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#024a70">
+  <title>Controle de Abastecimento</title>
+  <link rel="icon" type="image/png" href="imagens/icone.png">
+  <link rel="apple-touch-icon" href="imagens/icone.png">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand: #024a70;
+      --brand-dark: #002a44;
+      --brand-soft: #e8f1f8;
+      --accent: #ee7a1c;
+      --success: #16824a;
+      --success-soft: #e8f7ef;
+      --danger: #b42318;
+      --danger-soft: #fff0ee;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #d5dfea;
+      --radius: 10px;
+    }
+
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      color: var(--ink);
+      background: #f3f6fa;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      background: #fff;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    header img { height: 30px; width: auto; }
+    header h1 { font-size: 1rem; font-weight: 800; }
+
+    main { max-width: 520px; margin: 0 auto; padding: 14px 14px 110px; }
+
+    .form-group { margin-bottom: 14px; }
+
+    label, .label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: .8rem;
+      font-weight: 700;
+      color: #40516a;
+    }
+
+    .required { color: var(--danger); }
+
+    input[type="text"], input[type="date"] {
+      width: 100%;
+      min-height: 50px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 16px; /* evita zoom automático no iPhone */
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="text"]:focus, input[type="date"]:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(2, 74, 112, .15);
+    }
+
+    input::placeholder { color: #a0aec0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-2 .form-group { margin-bottom: 0; }
+    .grid-2 + .form-group { margin-top: 14px; }
+
+    .choice-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .choice-item {
+      position: relative;
+      min-height: 50px;
+      margin: 0;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--muted);
+      font-size: .95rem;
+      font-weight: 700;
+    }
+
+    .choice-item input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+    .choice-item:has(input:checked) { border-color: var(--brand); background: var(--brand); color: #fff; }
+
+    .form-group.invalido input[type="text"],
+    .form-group.invalido input[type="date"],
+    .form-group.invalido .choice-item { border-color: #f1a39b; background: var(--danger-soft); }
+
+    .upload-area {
+      position: relative;
+      min-height: 72px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1.5px dashed #b8c7d8;
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; }
+    .upload-area svg { flex-shrink: 0; color: var(--brand); }
+    .upload-area .label-main { font-weight: 700; font-size: .95rem; word-break: break-word; }
+    .upload-area .label-sub { color: var(--muted); font-size: .8rem; }
+    .upload-area.tem-arquivo { border-style: solid; border-color: #7cd2a0; background: var(--success-soft); }
+    .upload-area.tem-arquivo svg, .upload-area.tem-arquivo .label-main { color: var(--success); }
+
+    .previa { display: block; margin-top: 10px; max-width: 100%; max-height: 200px; border-radius: var(--radius); }
+
+    .alert {
+      position: sticky;
+      top: 56px;
+      z-index: 5;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #ffd1cc;
+      font-size: .95rem;
+      font-weight: 700;
+    }
+
+    .barra-envio {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 14px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+
+    .barra-envio .btn { max-width: 520px; margin: 0 auto; }
+
+    .btn {
+      width: 100%;
+      min-height: 54px;
+      border: 0;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .btn:disabled { opacity: .6; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:active:not(:disabled) { background: var(--brand-dark); }
+    .btn-outline { background: #fff; color: var(--brand-dark); border: 1px solid #b3cee2; }
+    .btn-link { min-height: 44px; margin-top: 4px; background: none; color: var(--muted); font-size: .9rem; font-weight: 600; }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, .35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .success-screen { text-align: center; padding-top: 24px; }
+    .success-icon {
+      width: 64px; height: 64px; margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--success); color: #fff;
+    }
+    .success-screen h2 { font-size: 1.3rem; margin-bottom: 6px; }
+    .success-screen p { color: var(--muted); }
+
+    .resumo {
+      margin: 16px 0;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 14px;
+      text-align: left;
+      line-height: 1.8;
+      font-size: .92rem;
+      border-radius: var(--radius);
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+    }
+
+    .resumo dt { font-weight: 800; }
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="imagens/Distribuidora_KEM.png" alt="KEM">
+  <h1>Abastecimento</h1>
+</header>
+
+<main>
+  <form id="formulario" novalidate>
+    <div class="alert" id="erro" role="alert" hidden><span id="erroTexto"></span></div>
+
+    <div class="form-group">
+      <label for="placa">Placa <span class="required">*</span></label>
+      <input type="text" id="placa" name="placa" placeholder="ABC1D23" autocomplete="off" autocapitalize="characters" maxlength="40" required>
+    </div>
+
+    <div class="form-group">
+      <label for="motorista">Motorista <span class="required">*</span></label>
+      <input type="text" id="motorista" name="motorista" placeholder="Seu nome" autocomplete="name" autocapitalize="words" maxlength="80" required>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="data">Data <span class="required">*</span></label>
+        <input type="date" id="data" name="data" required>
+      </div>
+      <div class="form-group">
+        <label for="hodometro">Km do painel <span class="required">*</span></label>
+        <input type="text" id="hodometro" name="hodometro" inputmode="numeric" placeholder="125430" autocomplete="off" maxlength="9" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <span class="label" id="lblCombustivel">Combustível <span class="required">*</span></span>
+      <div class="choice-group" role="radiogroup" aria-labelledby="lblCombustivel">
+        <label class="choice-item"><input type="radio" name="combustivel" value="Gasolina Comum" required>Comum</label>
+        <label class="choice-item"><input type="radio" name="combustivel" value="Gasolina Aditivada">Aditivada</label>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="litros">Litros <span class="required">*</span></label>
+        <input type="text" id="litros" name="litros" inputmode="decimal" placeholder="0,00" autocomplete="off" required>
+      </div>
+      <div class="form-group">
+        <label for="valorTotal">Valor total <span class="required">*</span></label>
+        <input type="text" id="valorTotal" name="valorTotal" inputmode="numeric" placeholder="R$ 0,00" autocomplete="off" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="valorLitro">Valor do litro (automático) <span class="required">*</span></label>
+      <input type="text" id="valorLitro" name="valorLitro" inputmode="numeric" placeholder="R$ 0,000" autocomplete="off" required>
+    </div>
+
+    <div class="form-group">
+      <span class="label" id="lblTanque">Completou o tanque? <span class="required">*</span></span>
+      <div class="choice-group" role="radiogroup" aria-labelledby="lblTanque">
+        <label class="choice-item"><input type="radio" name="tanqueCheio" value="Sim" required>Sim</label>
+        <label class="choice-item"><input type="radio" name="tanqueCheio" value="Não">Não</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="posto">Posto / Cidade</label>
+      <input type="text" id="posto" name="posto" placeholder="Opcional" autocomplete="off" maxlength="120">
+    </div>
+
+    <div class="form-group">
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="anexo" name="anexo" accept="image/*,application/pdf" aria-label="Foto do comprovante">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        <div>
+          <div class="label-main" id="nomeArquivo">Foto do comprovante</div>
+          <div class="label-sub" id="infoArquivo">Opcional · imagem ou PDF</div>
+        </div>
+      </div>
+      <img class="previa" id="previa" alt="Prévia do comprovante" hidden>
+    </div>
+
+    <button class="btn btn-link" id="limpar" type="button">Limpar</button>
+
+    <div class="barra-envio">
+      <button class="btn btn-primary" id="enviar" type="submit">
+        <span class="spinner" id="spinner" hidden></span>
+        <span id="textoEnviar">Enviar</span>
+      </button>
+    </div>
+  </form>
+
+  <div class="success-screen" id="sucesso" hidden>
+    <div class="success-icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <h2>Enviado!</h2>
+    <p id="sucessoMensagem">Abastecimento registrado.</p>
+    <dl class="resumo" id="resumo"></dl>
+    <button class="btn btn-outline" id="novo" type="button">Novo abastecimento</button>
+  </div>
+</main>
+
+<script>
+  // URL do App da Web publicado no Apps Script (termina em /exec). Ver README.md.
+  const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbyo_qzPrbX9GCVPNYUUCFccmGZLUx-uRyIxoukT2fhTo3tgYfQ61WFzT-3D773aZ80GDQ/exec';
+  const TAMANHO_MAXIMO_ANEXO = 10 * 1024 * 1024;
+
+  const $ = id => document.getElementById(id);
+  const formulario = $('formulario');
+  const telaSucesso = $('sucesso');
+  const botaoEnviar = $('enviar');
+  const campoData = $('data');
+  const campoPlaca = $('placa');
+  const campoMotorista = $('motorista');
+  const campoHodometro = $('hodometro');
+  const campoLitros = $('litros');
+  const campoValorTotal = $('valorTotal');
+  const campoValorLitro = $('valorLitro');
+  const campoPosto = $('posto');
+  const campoAnexo = $('anexo');
+  const previa = $('previa');
+
+  // Valor do litro: calculado até o usuário editar manualmente.
+  let valorLitroEditado = false;
+  let temporizadorErro = null;
+
+  function dataDeHoje() {
+    const hoje = new Date();
+    return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  }
+
+  function mostrarErro(texto) {
+    $('erroTexto').textContent = texto;
+    $('erro').hidden = false;
+    clearTimeout(temporizadorErro);
+    temporizadorErro = setTimeout(esconderErro, 6000);
+  }
+
+  function esconderErro() {
+    $('erro').hidden = true;
+    $('erroTexto').textContent = '';
+  }
+
+  // ---------- Máscaras ----------
+  function formatarMoeda(digitos, casas) {
+    if (!digitos) return '';
+    return 'R$ ' + (Number(digitos) / 10 ** casas).toLocaleString('pt-BR', {
+      minimumFractionDigits: casas,
+      maximumFractionDigits: casas
+    });
+  }
+
+  function lerMoeda(texto, casas) {
+    const digitos = String(texto).replace(/\D/g, '');
+    return digitos ? Number(digitos) / 10 ** casas : 0;
+  }
+
+  function lerDecimal(texto) {
+    const normalizado = String(texto).trim().replace(/\./g, '').replace(',', '.');
+    const numero = Number(normalizado);
+    return normalizado && Number.isFinite(numero) ? numero : 0;
+  }
+
+  function recalcularValorLitro() {
+    if (valorLitroEditado) return;
+    const litros = lerDecimal(campoLitros.value);
+    const total = lerMoeda(campoValorTotal.value, 2);
+    campoValorLitro.value = litros > 0 && total > 0
+      ? formatarMoeda(String(Math.round((total / litros) * 1000)), 3)
+      : '';
+  }
+
+  campoPlaca.addEventListener('input', () => {
+    campoPlaca.value = campoPlaca.value.toUpperCase();
+  });
+
+  campoHodometro.addEventListener('input', () => {
+    campoHodometro.value = campoHodometro.value.replace(/\D/g, '').slice(0, 9);
+  });
+
+  campoLitros.addEventListener('input', () => {
+    let valor = campoLitros.value.replace(/\./g, ',').replace(/[^\d,]/g, '');
+    const partes = valor.split(',');
+    if (partes.length > 1) valor = partes[0] + ',' + partes.slice(1).join('').slice(0, 3);
+    campoLitros.value = valor;
+    recalcularValorLitro();
+  });
+
+  campoValorTotal.addEventListener('input', () => {
+    campoValorTotal.value = formatarMoeda(campoValorTotal.value.replace(/\D/g, '').slice(0, 9), 2);
+    recalcularValorLitro();
+  });
+
+  campoValorLitro.addEventListener('input', () => {
+    campoValorLitro.value = formatarMoeda(campoValorLitro.value.replace(/\D/g, '').slice(0, 7), 3);
+    valorLitroEditado = campoValorLitro.value !== '';
+  });
+
+  // Ao corrigir um campo, remove a marcação de inválido.
+  ['input', 'change'].forEach(tipo => formulario.addEventListener(tipo, evento => {
+    const grupo = evento.target.closest('.form-group');
+    if (grupo) grupo.classList.remove('invalido');
+  }));
+
+  // ---------- Anexo ----------
+  function formatarTamanho(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function limparAnexo() {
+    campoAnexo.value = '';
+    $('uploadArea').classList.remove('tem-arquivo');
+    $('nomeArquivo').textContent = 'Foto do comprovante';
+    $('infoArquivo').textContent = 'Opcional · imagem ou PDF';
+    if (previa.src) URL.revokeObjectURL(previa.src);
+    previa.removeAttribute('src');
+    previa.hidden = true;
+  }
+
+  campoAnexo.addEventListener('change', () => {
+    const arquivo = campoAnexo.files[0];
+    if (!arquivo) { limparAnexo(); return; }
+
+    if (arquivo.size > TAMANHO_MAXIMO_ANEXO) {
+      limparAnexo();
+      mostrarErro('Arquivo muito grande (máx. 10 MB).');
+      return;
+    }
+    if (!arquivo.type.startsWith('image/') && arquivo.type !== 'application/pdf') {
+      limparAnexo();
+      mostrarErro('Envie uma imagem ou PDF.');
+      return;
+    }
+
+    $('uploadArea').classList.add('tem-arquivo');
+    $('nomeArquivo').textContent = 'Foto anexada';
+    $('infoArquivo').textContent = `${arquivo.name} · ${formatarTamanho(arquivo.size)}`;
+
+    if (arquivo.type.startsWith('image/') && typeof URL.createObjectURL === 'function') {
+      if (previa.src) URL.revokeObjectURL(previa.src);
+      previa.src = URL.createObjectURL(arquivo);
+      previa.hidden = false;
+    } else {
+      previa.hidden = true;
+    }
+  });
+
+  // Fotos de celular são grandes: redimensiona/comprime para JPEG antes do envio.
+  function comprimirImagem(arquivo, dimensaoMaxima = 1600, qualidade = 0.7) {
+    return new Promise((resolve, reject) => {
+      const imagem = new Image();
+      const url = URL.createObjectURL(arquivo);
+      imagem.onload = () => {
+        let { width, height } = imagem;
+        if (width > dimensaoMaxima || height > dimensaoMaxima) {
+          const escala = dimensaoMaxima / Math.max(width, height);
+          width = Math.round(width * escala);
+          height = Math.round(height * escala);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(imagem, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(
+          blob => (blob ? resolve(blob) : reject(new Error('falha ao comprimir'))),
+          'image/jpeg',
+          qualidade
+        );
+      };
+      imagem.onerror = () => { URL.revokeObjectURL(url); reject(new Error('falha ao carregar imagem')); };
+      imagem.src = url;
+    });
+  }
+
+  function lerArquivoBase64(arquivo) {
+    return new Promise((resolve, reject) => {
+      const leitor = new FileReader();
+      leitor.onload = () => resolve(String(leitor.result).split(',')[1]);
+      leitor.onerror = () => reject(new Error('erro de leitura do arquivo'));
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  async function prepararAnexo(arquivo) {
+    let paraEnviar = arquivo;
+    let nome = arquivo.name;
+    if (arquivo.type.startsWith('image/')) {
+      try {
+        paraEnviar = await comprimirImagem(arquivo);
+        nome = arquivo.name.replace(/\.[^.]+$/, '') + '.jpg';
+      } catch (erro) {
+        paraEnviar = arquivo; // se a compressão falhar, envia o original
+      }
+    }
+    return {
+      anexoNome: nome,
+      anexoTipo: paraEnviar.type || arquivo.type || 'application/octet-stream',
+      anexoBase64: await lerArquivoBase64(paraEnviar)
+    };
+  }
+
+  // ---------- Validação e envio ----------
+  function valorRadio(nome) {
+    const marcado = formulario.querySelector(`input[name="${nome}"]:checked`);
+    return marcado ? marcado.value : '';
+  }
+
+  function obterDados() {
+    return {
+      data: campoData.value,
+      placa: campoPlaca.value.trim(),
+      motorista: campoMotorista.value.trim(),
+      hodometro: campoHodometro.value.trim(),
+      combustivel: valorRadio('combustivel'),
+      litros: campoLitros.value.trim(),
+      valorTotal: lerMoeda(campoValorTotal.value, 2).toFixed(2),
+      valorLitro: lerMoeda(campoValorLitro.value, 3).toFixed(3),
+      tanqueCheio: valorRadio('tanqueCheio'),
+      posto: campoPosto.value.trim()
+    };
+  }
+
+  function validar(dados) {
+    formulario.querySelectorAll('.form-group.invalido').forEach(g => g.classList.remove('invalido'));
+
+    const erros = [
+      [!dados.placa, campoPlaca, 'Informe a placa.'],
+      [!dados.motorista, campoMotorista, 'Informe o motorista.'],
+      [!dados.data, campoData, 'Informe a data.'],
+      [!dados.hodometro, campoHodometro, 'Informe o Km do painel.'],
+      [!dados.combustivel, formulario.querySelector('input[name="combustivel"]'), 'Escolha o combustível.'],
+      [lerDecimal(dados.litros) <= 0, campoLitros, 'Informe os litros.'],
+      [Number(dados.valorTotal) <= 0, campoValorTotal, 'Informe o valor total.'],
+      [Number(dados.valorLitro) <= 0, campoValorLitro, 'Informe o valor do litro.'],
+      [!dados.tanqueCheio, formulario.querySelector('input[name="tanqueCheio"]'), 'Completou o tanque? Sim ou Não.']
+    ].filter(([invalido]) => invalido);
+
+    erros.forEach(([, campo]) => campo.closest('.form-group').classList.add('invalido'));
+    if (!erros.length) return true;
+
+    mostrarErro(erros[0][2]);
+    erros[0][1].closest('.form-group').scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+
+  function definirEnviando(enviando) {
+    botaoEnviar.disabled = enviando;
+    $('spinner').hidden = !enviando;
+    $('textoEnviar').textContent = enviando ? 'Enviando...' : 'Enviar';
+  }
+
+  function montarResumo(dados) {
+    const brl = (valor, casas) => 'R$ ' + Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    const [ano, mes, dia] = dados.data.split('-');
+    const itens = [
+      ['Data', `${dia}/${mes}/${ano}`],
+      ['Placa', dados.placa.toUpperCase()],
+      ['Motorista', dados.motorista],
+      ['Km', Number(dados.hodometro).toLocaleString('pt-BR')],
+      ['Litros', `${dados.litros} L · ${dados.combustivel.replace('Gasolina ', '')}`],
+      ['Total', `${brl(dados.valorTotal, 2)} (${brl(dados.valorLitro, 3)}/L)`],
+      ['Tanque cheio', dados.tanqueCheio]
+    ];
+    const resumo = $('resumo');
+    resumo.innerHTML = '';
+    itens.forEach(([rotulo, valor]) => {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = rotulo;
+      dd.textContent = valor;
+      resumo.append(dt, dd);
+    });
+  }
+
+  // Lembra o motorista neste celular (localStorage pode falhar em aba anônima).
+  const CHAVE_MOTORISTA = 'abastecimento.motorista';
+
+  function lembrarMotorista(nome) {
+    try { localStorage.setItem(CHAVE_MOTORISTA, nome); } catch (erro) { /* ignora */ }
+  }
+
+  function motoristaSalvo() {
+    try { return localStorage.getItem(CHAVE_MOTORISTA) || ''; } catch (erro) { return ''; }
+  }
+
+  function limparFormulario() {
+    formulario.reset();
+    formulario.querySelectorAll('.form-group.invalido').forEach(g => g.classList.remove('invalido'));
+    campoData.value = dataDeHoje();
+    campoMotorista.value = motoristaSalvo();
+    valorLitroEditado = false;
+    limparAnexo();
+    esconderErro();
+  }
+
+  formulario.addEventListener('submit', async evento => {
+    evento.preventDefault();
+
+    const dados = obterDados();
+    if (!validar(dados)) return;
+
+    esconderErro();
+    definirEnviando(true);
+
+    try {
+      const arquivo = campoAnexo.files[0];
+      const corpo = arquivo ? { ...dados, ...(await prepararAnexo(arquivo)) } : dados;
+
+      const resposta = await fetch(URL_APPS_SCRIPT, {
+        method: 'POST',
+        // text/plain evita o preflight de CORS, que o Apps Script não suporta
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(corpo)
+      });
+      const resultado = await resposta.json();
+
+      if (!resultado || !resultado.sucesso) {
+        throw new Error(resultado && resultado.mensagem ? resultado.mensagem : 'Erro ao salvar.');
+      }
+
+      lembrarMotorista(dados.motorista);
+      montarResumo(dados);
+      $('sucessoMensagem').textContent = resultado.mensagem || 'Abastecimento registrado.';
+      formulario.hidden = true;
+      telaSucesso.hidden = false;
+      limparFormulario();
+      document.documentElement.scrollTop = 0;
+    } catch (erro) {
+      mostrarErro('Falha ao enviar. ' + (erro && erro.message ? erro.message : 'Verifique a internet.'));
+    } finally {
+      definirEnviando(false);
+    }
+  });
+
+  $('limpar').addEventListener('click', limparFormulario);
+
+  $('novo').addEventListener('click', () => {
+    telaSucesso.hidden = true;
+    formulario.hidden = false;
+  });
+
+  campoData.value = dataDeHoje();
+  campoMotorista.value = motoristaSalvo();
+</script>
+</body>
+</html>
